@@ -1,7 +1,11 @@
+% PiW_phase_comp_fin.m : figures 11, 12 and 13, and the contribution ratio of table 4
+% v.1.4.0: the terms D1*w_z0 and D2*w_z0 of the expanded drag are included in the vertical coefficients (corrigendum).
+%          In these coefficients St0 is replaced by St~ = St0/(1+chi), chi = m*(D0-1)/D0, and the terms with K are corrected.
 clear all; close all; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 parts = {'M1','M2','G1','G2','G3','E1','E2','E3'};
@@ -177,6 +181,7 @@ pxE = nan(wN,pN); qxE = nan(wN,pN);
 pzE = nan(wN,pN); qzE = nan(wN,pN);
 acE = nan(wN,pN); asE = nan(wN,pN);
 bcE = nan(wN,pN); bsE = nan(wN,pN);
+chiM = nan(wN,pN); RM = nan(wN,pN);     % factor chi and contribution ratio (table 4)
 
 % Plot styling
 c_wI = { ...
@@ -217,6 +222,11 @@ for wI = 1:wN
 
     K_ = mSN*(1-D0drag)/D0drag/vs0_/St_;
 
+    % vertical component: St0 is replaced by St~ = St0/(1+chi)
+    chi_ = mSN*(D0drag-1)/D0drag;
+    Stt_ = St_/(1+chi_);
+    Stt2 = Stt_^2;
+
     % --- Data: phi_std, r = v_slip/c and u_slip/c with SE ---
     phi_std = thetas_std{wI,pI}(:);                 % [rad], length = nbin
 
@@ -236,13 +246,13 @@ for wI = 1:wN
     % w_x1 = p_x cos(phi) + q_x sin(phi), w_z1 = p_z cos(phi) + q_z sin(phi)
     px = ( -St2*Aef*(1-beta_) + St_*Bef*vs0_ )/(St2+1);
     qx = ( -St_*Aef*(1-beta_) - St2*Bef*vs0_ )/(St2+1);
-    pz = (  St2*Aef*vs0_ + St_*(1-beta_)*Bef )/(St2+1);
-    qz = (  St_*Aef*vs0_ - St2*(1-beta_)*Bef )/(St2+1);   % corrected sign in A22b
+    pz = (  Stt2*Aef*vs0_ + Stt_*(1-beta_)*Bef )/(Stt2+1);
+    qz = (  Stt_*Aef*vs0_ - Stt2*(1-beta_)*Bef )/(Stt2+1);
 
     % 2nd-order forcing coefficients (A26, corrected signs)
     % Forcing convention:
     %   d w_x2/dphi = (1/St_)*w_x2 + Gamma0 + Gamma1*cos(2phi) + Gamma2*sin(2phi)
-    %   d w_z2/dphi = (1/St_)*w_z2 + Delta0 + Delta1*cos(2phi) + Delta2*sin(2phi)
+    %   d w_z2/dphi = (1/Stt_)*w_z2 + Delta0 + Delta1*cos(2phi) + Delta2*sin(2phi)
     % 2nd-order forcing coefficients (corrected Appendix A)
     Gamma0 = 0.5*( ...
           Bef*pz ...
@@ -268,34 +278,34 @@ for wI = 1:wN
     
     Delta0 = 0.5*( ...
           Aef*qz ...
-        + (Aef*pz + px*pz + qx*qz)/St_ ...
+        + (Aef*pz + px*pz + qx*qz)/Stt_ ...
         + (1-beta_)*Aef*Bef ...
         + beta_*Bef*px ...
         - vs0_*Aef*qx ...
-        + K_*(pz^2 + qz^2) );
+        + 0.5*K_*(px^2 + qx^2 + (1+mSN)*(pz^2 + qz^2)) );
     
     Delta1 = 0.5*( ...
         - Aef*qz ...
-        + (Aef*pz + px*pz - qx*qz)/St_ ...
+        + (Aef*pz + px*pz - qx*qz)/Stt_ ...
         - (1-beta_)*Aef*Bef ...
         + beta_*Bef*px ...
         + vs0_*Aef*qx ...
-        + K_*(pz^2 - qz^2) );
+        + 0.5*K_*(px^2 - qx^2 + (1+mSN)*(pz^2 - qz^2)) );
     
     Delta2 = 0.5*( ...
           Aef*pz ...
-        + (Aef*qz + px*qz + qx*pz)/St_ ...
+        + (Aef*qz + px*qz + qx*pz)/Stt_ ...
         + beta_*Bef*qx ...
         - vs0_*Aef*(Aef + px) ...
-        + 2*K_*pz*qz );
+        + K_*(px*qx + (1+mSN)*pz*qz) );
     
     a0L = -St_ * Gamma0;
     acL = (-Gamma1*St_ - 2*Gamma2*St2) / (1 + 4*St2);
     asL = (-Gamma2*St_ + 2*Gamma1*St2) / (1 + 4*St2);
     
-    b0L = -St_ * Delta0;
-    bcL = (-Delta1*St_ - 2*Delta2*St2) / (1 + 4*St2);
-    bsL = (-Delta2*St_ + 2*Delta1*St2) / (1 + 4*St2);
+    b0L = -Stt_ * Delta0;
+    bcL = (-Delta1*Stt_ - 2*Delta2*Stt2) / (1 + 4*Stt2);
+    bsL = (-Delta2*Stt_ + 2*Delta1*Stt2) / (1 + 4*Stt2);
 
     wx_lin2 =  epsv*( px*cos(phi_plot) + qx*sin(phi_plot) ) ...
             + epsv^2*( a0L + acL*cos(2*phi_plot) + asL*sin(2*phi_plot) );
@@ -509,6 +519,7 @@ for wI = 1:wN
     pxM(wI,pI)  = px;   qxM(wI,pI)  = qx;   pzM(wI,pI)  = pz;   qzM(wI,pI)  = qz;
     a0LM(wI,pI) = a0L;  acLM(wI,pI) = acL;  asLM(wI,pI) = asL;
     b0LM(wI,pI) = b0L;  bcLM(wI,pI) = bcL;  bsLM(wI,pI) = bsL;
+    chiM(wI,pI) = chi_; RM(wI,pI) = Aef*vs0_/(Stt_*(1-beta_)*Bef);
 
     pxE(wI,pI) = A1u; qxE(wI,pI) = B1u;
     pzE(wI,pI) = A1v; qzE(wI,pI) = B1v;
@@ -732,12 +743,17 @@ T_coeff_eps2 = table( ...
     'px','qx','pz','qz', ...
     'a0L','acL','asL','b0L','bcL','bsL','pzE','qzE','bcE','bsE'});
 
+% Table 4: factor chi and contribution ratio R_shear/acc
+fprintf('            %s\n', sprintf('%7s',parts{:}));
+fprintf('chi         %s\n', sprintf('%7.3f',chiM(1,:)));
+for wI = 1:wN, fprintf('R (%s)      %s\n', waves{wI}, sprintf('%7.2f',RM(wI,:))); end
+
 % NOTE [r2]: the CI bands use fill(...,'FaceAlpha',0.5); exportgraphics
 % keeps the transparency in vector PDF on R2022a+ . If your release
 % rasterizes them, pre-blend the band colours to opaque instead.
-% exportgraphics(fig2,'E:\2.ParticlesInWave\Manuscript\figures\z_slip_phase.pdf', ...
+% exportgraphics(fig2,'figures/z_slip_phase.pdf', ...
 %     'ContentType','vector','BackgroundColor','none')
-% exportgraphics(fig3,'E:\2.ParticlesInWave\Manuscript\figures\x_slip_phase.pdf', ...
+% exportgraphics(fig3,'figures/x_slip_phase.pdf', ...
 %     'ContentType','vector','BackgroundColor','none')
 
 %% theory vs. measurements (figure 13)
@@ -1059,7 +1075,7 @@ rz = rho_z_star(use_case & isfinite(rho_z_star));
 fprintf('rho*_x: min %.2f / median %.2f / max %.2f\n', min(rx), median(rx), max(rx));
 fprintf('rho*_z: min %.2f / median %.2f / max %.2f\n', min(rz), median(rz), max(rz));
 
-exportgraphics(fig15,'E:\2.ParticlesInWave\Manuscript\figures\sol_comparison.pdf', ...
+exportgraphics(fig15,'figures/sol_comparison.pdf', ...
     'ContentType','vector','BackgroundColor','none')
 
 

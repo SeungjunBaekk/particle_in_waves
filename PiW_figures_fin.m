@@ -4,6 +4,7 @@ clear; close all; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 parts = {'M1','M2','G1','G2','G3','E1','E2','E3'};
@@ -480,7 +481,7 @@ end
 
 fig_profile_all.Position = [-1000 -500 1100 1200];
 
-outpdf = 'E:\2.ParticlesInWave\Manuscript\figures\all_profiles.pdf';
+outpdf = 'figures/all_profiles.pdf';
 
 set(fig_profile_all,'Renderer','painters');
 
@@ -496,6 +497,7 @@ clear all; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 parts = {'M1','M2','G1','G2','G3','E1','E2','E3'};
@@ -709,7 +711,7 @@ for sp = 1:9
 end
 
 fig_waveavg.Position = [-1000 -500 1100 1200];
-% exportgraphics(fig_waveavg,'E:\2.ParticlesInWave\Manuscript\figures\wave_avg_profiles.pdf', ...
+% exportgraphics(fig_waveavg,'figures/wave_avg_profiles.pdf', ...
 %     'ContentType','vector','BackgroundColor','none')
 
 %% ----------------- Wave-averaged vertical profiles: particle velocity (fig 6)------
@@ -717,6 +719,7 @@ clear all; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 parts = {'M1','M2','G1','G2','G3','E1','E2','E3'};
@@ -971,7 +974,7 @@ for sp = 1:9
 end
 
 % ---- vector PDF export -----------------------------------------------------
-outpdf_vz = 'E:\2.ParticlesInWave\Manuscript\figures\waveavg_vz_profile.pdf';
+outpdf_vz = 'figures/waveavg_vz_profile.pdf';
 exportgraphics(fig_vz, outpdf_vz, 'ContentType','vector', 'BackgroundColor','none');
 
 %% ===== Phase-ensemble + bootstrap-SE errorbar (figure 7) =====
@@ -979,6 +982,7 @@ clear; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 
@@ -1325,7 +1329,7 @@ text(axp, -0.15, 1.05, '(d)', 'Units','normalized', 'FontSize', 16, ...
     'HorizontalAlignment','left', 'VerticalAlignment','bottom');
 
 fig.Position = [-1000 -500 900 1500];
-exportgraphics(fig,'E:\2.ParticlesInWave\Manuscript\figures\phase_ensemble_G1.pdf', ...
+exportgraphics(fig,'figures/phase_ensemble_G1.pdf', ...
     'ContentType','vector','BackgroundColor','none')
 
 
@@ -1334,6 +1338,7 @@ clear; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 parts = {'M1','M2','G1','G2','G3','E1','E2','E3'};
@@ -1567,7 +1572,7 @@ p3 = plot(ax_legend, nan,nan, '-o', 'Color', waveColorMap.W3, 'MarkerFaceColor',
 legend(ax_legend,[p1 p2 p3],'Location','northeast','NumColumns',3);
 
 % --- Save as vector PDF ---
-outpdf = 'E:\2.ParticlesInWave\Manuscript\figures\force_ratio.pdf';
+outpdf = 'figures/force_ratio.pdf';
 exportgraphics(figR, outpdf, 'ContentType','vector', 'BackgroundColor','none');
 
 
@@ -1576,6 +1581,7 @@ clear; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 % ----------------- USER SETTINGS -----------------
 waves = {'W1','W2','W3'};
@@ -1810,7 +1816,7 @@ for sp = 1:9
         'HorizontalAlignment','center','VerticalAlignment','bottom','FontSize',18,'Clipping','off')
 end
 
-exportgraphics(fig,'E:\2.ParticlesInWave\Manuscript\figures\rz_cardioids.pdf', ...
+exportgraphics(fig,'figures/rz_cardioids.pdf', ...
     'ContentType','vector','BackgroundColor','none')
 
 
@@ -1820,6 +1826,7 @@ clear; clc;
 
 scriptPath = matlab.desktop.editor.getActiveFilename;
 cd(fileparts(scriptPath));
+if ~isfolder('figures'), mkdir('figures'); end
 
 waves = {'W1','W2','W3'};
 parts = {'M1','M2','G1','G2','G3','E1','E2','E3'};
@@ -2185,7 +2192,7 @@ fig_spec.Position = [50 50 1200 1200];
 % in vector PDF on R2022a+ . If your release rasterizes them, replace the
 % FaceAlpha fills with pre-blended opaque light colours.
 exportgraphics(fig_spec, ...
-    'E:\2.ParticlesInWave\Manuscript\figures\slip_fluctuation_spectra.pdf', ...
+    'figures/slip_fluctuation_spectra.pdf', ...
     'ContentType', 'vector', ...
     'BackgroundColor', 'none');
 

@@ -1,3 +1,7 @@
+% perturbation_coefs_fin.m : figures 1 (W1) and 2 (W3)
+% v.1.4.0: the vertical coefficients use St~ = St0/(1+chi), chi = m*(D0-1)/D0 (corrigendum). chi is evaluated for the sphere
+%          that has the given St0 and beta in water under the wave of the figure. The second-order coefficients, which are
+%          not plotted, are computed in PiW_phase_comp_fin.m.
 clear; clc; close all;
 
 %-------------------------------------------------------
@@ -11,7 +15,6 @@ end
 kh = k .* h;                 % dimensionless relative depth
 
 nu = waterNu(24.5);
-dp = 780*1e-6;
 
 %-------------------------------------------------------
 % 2. Parameter ranges
@@ -57,11 +60,6 @@ for icase = 1:3
     Phix1 = zeros(nBeta,nZ,nSt);
     Phiz1 = zeros(nBeta,nZ,nSt);
 
-    Ax2   = zeros(nBeta,nZ,nSt);
-    Az2   = zeros(nBeta,nZ,nSt);
-    Phix2 = zeros(nBeta,nZ,nSt);
-    Phiz2 = zeros(nBeta,nZ,nSt);
-
     % --- D22 (small-St, wave-shear dropped) first-order slip coefficients ---
     % Obtained from the present slip solution by (i) removing the v_s-dependent
     % wave-shear terms and (ii) taking the small-St limit (denominator 1+St^2 -> 1),
@@ -80,16 +78,23 @@ for icase = 1:3
     for ibeta = 1:nBeta
         beta = beta_list(ibeta);
         gamma= 0.5*(3/beta-1);
-        g = 9.81;
         m = 0.687; alpha = 0.15;
 
-        tau_p = fzero(@(x) 18*nu*(1+alpha*(dp*x*(1-beta)*g/nu)^m)*x==dp^2*(gamma + 0.5),0.1 );
         % theoretical dimensionless settling slip
         vs  = St*(1 - beta)./tanh(khc) ;    % v_s = St(1-β)/tanh(kh)
-        Rep = vs*dp/nu;
-        dragD0 = 1 + alpha .* Rep.^m;
-        
-        K_ = m.*(1-dragD0)./vs./St./dragD0;
+
+        % terminal Reynolds number Re0 of the sphere that has the given St0 and beta under this wave
+        % (St0 = omega*d^2*(gamma+1/2)/(18*nu*D0) and Re0 = vs*c*d/nu give Re0^2/D0 = rhs)
+        omega = 2*pi/T(icase);  c = omega/k(icase);
+        Re0 = zeros(1,nSt);
+        for is = 1:nSt
+            rhs     = 18*St(is)*(vs(is)*c)^2/(omega*nu*(gamma + 0.5));
+            Re0(is) = exp(fzero(@(x) 2*x - log(1 + alpha*exp(m*x)) - log(rhs), [-25 25]));
+        end
+        dragD0 = 1 + alpha .* Re0.^m;
+        chi    = m*(dragD0-1)./dragD0;
+        Stt    = St./(1+chi);                % St~ of the vertical component
+        Stt2   = Stt.^2;
 
         for iz = 1:nZ
             z = z_vec(iz);
@@ -102,8 +107,8 @@ for icase = 1:3
             px = ( St.*B.*vs - St2.*A.*(1-beta) ) ./ (St2 + 1);
             qx = ( -St.*A.*(1-beta) - St2.*B.*vs ) ./ (St2 + 1);
 
-            pz = ( St2.*A.*vs + St.*(1-beta).*B ) ./ (St2 + 1);
-            qz = ( St.*A.*vs - St2.*B.*(1-beta) ) ./ (St2 + 1);
+            pz = ( Stt2.*A.*vs + Stt.*(1-beta).*B ) ./ (Stt2 + 1);
+            qz = ( Stt.*A.*vs - Stt2.*B.*(1-beta) ) ./ (Stt2 + 1);
 
             Ax1(ibeta,iz,:)   = hypot(px,qx);
             Az1(ibeta,iz,:)   = hypot(pz,qz);
@@ -123,71 +128,12 @@ for icase = 1:3
             Phix1_D22(ibeta,iz,:) = atan2(pxD,qxD);
             Phiz1_D22(ibeta,iz,:) = atan2(pzD,qzD);
 
-            % ----- second-order coefficients C,D → a1,a2,b1,b2 -----
-            C0 = 0.5 * ( ...
-                   A.*qx + B.*pz ...
-                 + (A.*px + px.^2 + qx.^2)./St ...
-                 + (1-beta).*A.*qx ...
-                 - vs.*B.*(A + px) );
-
-            C1 = 0.5 * ( ...
-                  -A.*qx + B.*pz ...
-                 + (A.*px + px.^2 - qx.^2)./St ...
-                 - (1-beta).*A.*qx ...
-                 - vs.*B.*(A + px) );
-
-            C2 = 0.5 * ( ...
-                   A.*px + B.*qz ...
-                 + (A.*qx + 2*px.*qx)./St ...
-                 + (1-beta).*(A.*px + B.^2) ...
-                 - vs.*B.*qx );
-
-            D0 = 0.5 * ( ...
-                   B.*px + A.*qz ...
-                 + (A.*pz + px.*pz + qx.*qz)./St ...
-                 - (1-beta).*B.*(A + px) ...
-                 - vs.*A.*qx );
-
-            D1 = 0.5 * ( ...
-                   B.*px - A.*qz ...
-                 + (A.*pz + px.*pz - qx.*qz)./St ...
-                 + (1-beta).*B.*(A - px) ...
-                 + vs.*A.*qx );
-
-            D2 = 0.5 * ( ...
-                   B.*qx + A.*pz ...
-                 + (A.*qz + px.*qz + qx.*pz)./St ...
-                 + (1-beta).*B.*(2*A - qx) ...
-                 - vs.*A.*(A + px) );
-            
-            Gamma0 = C0 + 0.5*K_.*(px.*pz + qx.*qx);
-            Gamma1 = C1 + 0.5*K_.*(px.*pz - qx.*qx);
-            Gamma2 = C2 + 0.5*K_.*(px.*qz + qx.*px);
-
-            Delta0 = D0 + 0.5*K_.*(pz.^2 + qz.^2);
-            Delta1 = D1 + 0.5*K_.*(pz.^2 - qz.^2);
-            Delta2 = D2 +     K_.*(pz .* qz);
-    
-            a0 = -St .* Gamma0;
-            a1 = (-Gamma1.*St - 2*Gamma2.*St2) / (1 + 4*St2);
-            a2 = (-Gamma2.*St + 2*Gamma1.*St2) / (1 + 4*St2);
-
-            b0 = -St .* Delta0;
-            b1 = (-Delta1.*St - 2*Delta2.*St2) / (1 + 4*St2);
-            b2 = (-Delta2.*St + 2*Delta1.*St2) / (1 + 4*St2);
-
-            Ax2(ibeta,iz,:)   = hypot(a1,a2);
-            Az2(ibeta,iz,:)   = hypot(b1,b2);
-            Phix2(ibeta,iz,:) = atan2(a1,a2);
-            Phiz2(ibeta,iz,:) = atan2(b1,b2);
         end
     end
 
     % wrap phases into [0,2π]
     Phix1 = mod(Phix1,2*pi);
     Phiz1 = mod(Phiz1,2*pi);
-    Phix2 = mod(Phix2,2*pi);
-    Phiz2 = mod(Phiz2,2*pi);
     Phix1_D22 = mod(Phix1_D22,2*pi);
     Phiz1_D22 = mod(Phiz1_D22,2*pi);
 
